@@ -85,6 +85,7 @@ formPlot <- function(GTF, txid = NULL, rank = 1, geneName = "Gene", TEname = "MT
 #' or a GRanges object containing exon-level transcript structures, such as the output of \code{\link{extractGTF}}.
 #' @param txid The transcript id of a specific transcript for the gene
 #' @param chi_test DESeq2 object. The output from the ChimericDrivenTest, extracted by \code{\link{extractTest}}
+#' @param sigBinP Adjusted P-value cutoff for asterisks (\code{padj < sigBinP}). TE labels are unaffected.
 #' @importFrom rtracklayer import
 #' @importFrom SummarizedExperiment assay
 #' @importFrom S4Vectors subjectHits
@@ -105,6 +106,7 @@ diffBinPlot <- function(count,
                         txid,
                         chi_test,
                         gene_name,
+                        sigBinP = 0.01,
                         ...) {
   if (length(labels) != 2) {
     stop("'labels' must contain exactly two group names.")
@@ -211,7 +213,8 @@ diffBinPlot <- function(count,
   sig_x <- middle[sig_loc]
   sig_y <- result[sig_loc,2]+0.3
   TE_y <- result[sig_loc,2]-0.2
-  points(sig_x, sig_y, pch = "*", cex = 1.5)
+  sig <- which(subset$padj[subset$geneName == gene_name] < sigBinP)
+  if (length(sig)) points(sig_x[sig], sig_y[sig], pch = "*", cex = 1.5)
   text(sig_x, TE_y, sapply(strsplit(subset[subset$geneName == gene_name, "TEclass"], ","), function(x) (x[1])), cex = 0.5)
   #
   p <-plot.new()

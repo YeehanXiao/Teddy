@@ -15,6 +15,7 @@ diffBinPlot(
   txid,
   chi_test,
   gene_name,
+  sigBinP = 0.01,
   ...
 )
 }
@@ -39,6 +40,8 @@ or a GRanges object containing exon-level transcript structures, such as the out
 \item{chi_test}{DESeq2 object. The output from the ChimericDrivenTest, extracted by \code{\link{extractTest}}}
 
 \item{gene_name}{The gene name.}
+
+\item{sigBinP}{Adjusted P-value cutoff for asterisks (\code{padj < sigBinP}). TE labels are unaffected.}
 }
 \description{
 Plot the gene model in the control and reference groups
