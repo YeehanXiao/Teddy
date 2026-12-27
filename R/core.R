@@ -241,24 +241,20 @@ prepareAnno <- function(gtffile, singleGens = TRUE, transposon = NULL, minoverla
   })
   exonicParts <- GenomicFeatures::exonicParts(txdb = txdb, 
                                               linked.to.single.gene.only = singleGens)
-  exonrank <- split(x = exonicParts$exonic_part, 
-                    f = exonicParts$gene_id, drop = TRUE)
-  gestrand <- split(x = GenomicRanges::strand(exonicParts), 
-                    f = exonicParts$gene_id, drop = TRUE)
-  
-  message("Using ", cores, " cores for exon rank ordering.")
-  exonicpart <- BiocParallel::bplapply(names(exonrank), BPPARAM = BiocParallel::MulticoreParam(cores), FUN = function(x) {
-    if (unique(as.character(gestrand[[x]])) == "-") {
-      order(as.integer(exonrank[[x]]), decreasing = TRUE)
-    } else {
-      order(as.integer(exonrank[[x]]))
-    }
-  })
-  
-  names(exonicpart) <- names(exonrank)
-  exonicpart <- exonicpart[unique(exonicParts$gene_id)]
-  exonicParts$exonic_part <- unlist(exonicpart)
-  
+  # GenomicFeatures numbers each gene in genomic order only in single-gene mode.
+  # Reverse existing ranks within each minus-strand gene/sequence, in place.
+  neg <- which(as.character(GenomicRanges::strand(exonicParts)) == "-")
+  if (singleGens && length(neg)) {
+    key <- paste(exonicParts$gene_id[neg],
+                 as.character(GenomicRanges::seqnames(exonicParts)[neg]), sep = "\t")
+    rows <- split(neg, key)
+    reversed <- BiocParallel::bplapply(
+      rows, rev, BPPARAM = BiocParallel::MulticoreParam(cores)
+    )
+    ranks <- exonicParts$exonic_part
+    ranks[unlist(rows, use.names = FALSE)] <- ranks[unlist(reversed, use.names = FALSE)]
+    exonicParts$exonic_part <- ranks
+  }
   if (!is.null(transposon)) {
     if (!c("names") %in% colnames(S4Vectors::mcols(transposon)) || !is(transposon, "GRanges")) {
       stop("Transposone must be a Granges object that includes a column named 'names'.")
